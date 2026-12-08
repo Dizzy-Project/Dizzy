@@ -1,75 +1,47 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import Navbar from "../components/Navbar";
 import UsernameForm from "../components/UsernameForm";
-import JoinRoomForm from "../components/JoinRoomForm";
-import useLobbySocket from "../hooks/useLobbySocket";
 import { getUsername, setUsername } from "../helpers/player";
 import { showError } from "../helpers/toast";
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { isCreating, actions } = useLobbySocket();
-
   const [name, setName] = useState(getUsername());
-  // ?code=XXXX is set when someone opened a room link without a username
-  const [code, setCode] = useState((searchParams.get("code") || "").toUpperCase());
 
-  function saveName() {
-    const trimmed = name.trim();
-    if (!trimmed) {
+  function handleEnter(event) {
+    event.preventDefault();
+    const username = name.trim();
+    if (!username) {
       showError("Please enter your name first");
-      return null;
+      return;
     }
-    setUsername(trimmed);
-    return trimmed;
-  }
 
-  function handleCreate() {
-    const username = saveName();
-    if (username) actions.createRoom(username);
-  }
-
-  function handleJoin() {
-    const username = saveName();
-    if (!username) return;
-    if (!code) return showError("Enter a room code to join");
-    navigate(`/room/${code}`);
+    setUsername(username);
+    navigate("/lobby");
   }
 
   return (
     <>
       <Navbar />
-      <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6 pb-12">
-        <div className="text-center text-white">
-          <div className="mb-2 animate-bounce text-7xl">🎡</div>
-          <h1 className="text-5xl font-black tracking-tight drop-shadow-lg">Dizzy</h1>
-          <p className="mt-2 text-lg font-semibold text-white/90">
+      <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-sm flex-col justify-center gap-4 px-4 py-4">
+        <div className="text-center text-slate-50">
+          <div className="mb-1 animate-bounce text-5xl" aria-hidden="true">🎡</div>
+          <h1 className="text-4xl font-black tracking-tight">Dizzy</h1>
+          <p className="mt-1 text-base font-semibold text-slate-300">
             Spin the wheel. Truth or dare. No escape.
           </p>
         </div>
 
-        <div className="flex flex-col gap-5 rounded-3xl bg-white p-6 shadow-2xl">
+        <form onSubmit={handleEnter} className="flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-900 p-5 shadow-xl shadow-black/30">
           <UsernameForm username={name} onChange={setName} />
-
           <button
-            type="button"
-            onClick={handleCreate}
-            disabled={isCreating}
-            className="rounded-2xl bg-gradient-to-r from-fuchsia-500 to-orange-400 px-5 py-4 text-xl font-black text-white shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-60 disabled:hover:scale-100"
+            type="submit"
+            className="rounded-2xl bg-violet-600 px-5 py-3 text-lg font-black text-white shadow-lg shadow-violet-600/30 transition hover:bg-violet-500 active:scale-[0.98]"
           >
-            {isCreating ? "Creating..." : "✨ Create Room"}
+            Enter
           </button>
-
-          <div className="flex items-center gap-3 text-sm font-bold text-purple-300">
-            <span className="h-px flex-1 bg-purple-100" />
-            or join friends
-            <span className="h-px flex-1 bg-purple-100" />
-          </div>
-
-          <JoinRoomForm code={code} onChange={setCode} onSubmit={handleJoin} disabled={isCreating} />
-        </div>
+        </form>
       </main>
     </>
   );

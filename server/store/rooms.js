@@ -29,10 +29,12 @@ function createRoom(host) {
     code,
     hostId: host.id,
     players: [{ id: host.id, username: host.username }],
-    status: "waiting", // "waiting" | "spinning" | "choosing" | "prompting"
+    status: "waiting", // "waiting" | "spinning" | "choosing" | "prompting" | "answered"
+    wheelPrizeIndex: null,
     currentPlayerId: null,
     currentChoice: null, // "truth" | "dare"
     currentPrompt: null,
+    currentAnswer: null,
     recentPrompts: [],
     messages: [],
   };
@@ -42,6 +44,15 @@ function createRoom(host) {
 
 function getRoom(code) {
   return rooms.get(normalizeCode(code)) || null;
+}
+
+function listRooms() {
+  return [...rooms.values()].map((room) => ({
+    code: room.code,
+    host: room.players.find((player) => player.id === room.hostId)?.username || "Unknown",
+    playerCount: room.players.length,
+    status: room.status,
+  }));
 }
 
 function hasPlayer(room, playerId) {
@@ -63,8 +74,10 @@ function addPlayer(room, player) {
 function resetTurn(room) {
   room.status = "waiting";
   room.currentPlayerId = null;
+  room.wheelPrizeIndex = null;
   room.currentChoice = null;
   room.currentPrompt = null;
+  room.currentAnswer = null;
 }
 
 // Removes a player, reassigns the host and fixes the turn state if needed.
@@ -126,8 +139,10 @@ function toPublicRoom(room) {
     players: room.players,
     status: room.status,
     currentPlayerId: room.currentPlayerId,
+    wheelPrizeIndex: room.wheelPrizeIndex,
     currentChoice: room.currentChoice,
     currentPrompt: room.currentPrompt,
+    currentAnswer: room.currentAnswer,
     messages: room.messages,
   };
 }
@@ -136,6 +151,7 @@ module.exports = {
   normalizeCode,
   createRoom,
   getRoom,
+  listRooms,
   hasPlayer,
   isUsernameTaken,
   addPlayer,

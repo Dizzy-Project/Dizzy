@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router";
 import Navbar from "../components/Navbar";
-import PlayerList from "../components/PlayerList";
+import SpinWheel from "../components/SpinWheel";
+import TurnPanel from "../components/TurnPanel";
 import Loading from "../components/Loading";
 import ChatBox from "../components/ChatBox";
 import useRoomSocket from "../hooks/useRoomSocket";
@@ -13,11 +14,21 @@ export default function RoomPage() {
   const navigate = useNavigate();
   const username = getUsername();
 
-  const { room, messages, joinError, isConnectionDown, myId, actions } = useRoomSocket(roomCode, username);
+  const {
+    room,
+    messages,
+    wheelResult,
+    wheelPlayers,
+    prompt,
+    joinError,
+    isConnectionDown,
+    myId,
+    actions,
+  } = useRoomSocket(roomCode, username);
 
-  // No name yet, or the join failed: go home with the code prefilled
+  // No name yet, or the join failed: return to the username entry page
   if (!username || joinError) {
-    return <Navigate to={`/?code=${roomCode}`} replace />;
+    return <Navigate to="/" replace />;
   }
 
   if (!room) {
@@ -31,61 +42,59 @@ export default function RoomPage() {
 
   function handleLeave() {
     actions.leaveRoom();
-    navigate("/");
+    navigate("/lobby");
   }
 
-  async function handleCopyLink() {
+  async function handleCopyRoomCode() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/room/${room.code}`);
-      showSuccess("Room link copied!");
+      await navigator.clipboard.writeText(room.code);
+      showSuccess("Room code copied!");
     } catch {
-      showError("Couldn't copy, share the code instead");
+      showError("Couldn't copy the room code");
     }
   }
 
   return (
     <>
       <Navbar username={username} />
-      <main className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-10">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white/20 p-3 backdrop-blur">
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            title="Copy room link"
-            className="rounded-2xl bg-white px-4 py-2 text-left shadow-lg transition hover:scale-105 active:scale-95"
-          >
-            <span className="block text-xs font-bold text-purple-400">ROOM CODE · tap to copy</span>
-            <span className="text-2xl font-black tracking-[0.3em] text-purple-900">{room.code}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleLeave}
-            className="rounded-2xl bg-rose-500 px-4 py-3 font-black text-white shadow-lg transition hover:scale-105 active:scale-95"
-          >
-            Leave
-          </button>
-        </div>
-
+      <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pb-3">
         {isConnectionDown && (
-          <p className="rounded-2xl bg-yellow-300 px-4 py-2 text-center font-bold text-purple-900">
+          <p className="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-2 text-center font-bold text-slate-300">
             Connection lost, reconnecting...
           </p>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[16rem_1fr_20rem]">
-          <PlayerList
-            players={room.players}
-            hostId={room.hostId}
-            currentPlayerId={room.currentPlayerId}
-            myId={myId}
+        <div className="grid gap-3 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            {room.status === "choosing" || room.status === "prompting" || room.status === "answered" ? (
+              <TurnPanel
+                room={room}
+                myId={myId}
+                prompt={prompt}
+                onChoose={actions.chooseTurn}
+                onSubmitAnswer={actions.submitAnswer}
+                onNextTurn={actions.spinWheel}
+              />
+            ) : (
+              <SpinWheel
+                room={room}
+                myId={myId}
+                wheelResult={wheelResult}
+                wheelPlayers={wheelPlayers}
+                onSpin={actions.spinWheel}
+                onSpinStopped={actions.wheelStopped}
+              />
+            )}
+          </div>
+
+          <ChatBox
+            messages={messages}
+            username={username}
+            roomCode={room.code}
+            onSend={actions.sendMessage}
+            onCopyRoomCode={handleCopyRoomCode}
+            onLeave={handleLeave}
           />
-
-          {/* Spin wheel + turn panel come in the wheel step */}
-          <section className="flex min-h-64 items-center justify-center rounded-3xl border-4 border-dashed border-white/40 p-6 text-center font-bold text-white/80">
-            🎡 The wheel goes here
-          </section>
-
-          <ChatBox messages={messages} username={username} onSend={actions.sendMessage} />
         </div>
       </main>
     </>
