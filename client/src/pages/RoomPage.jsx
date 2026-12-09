@@ -26,23 +26,23 @@ export default function RoomPage() {
     actions,
   } = useRoomSocket(roomCode, username);
 
-  // No name yet, or the join failed: return to the username entry page
   if (!username || joinError) {
     return <Navigate to="/" replace />;
+  }
+
+  function handleLeave() {
+    actions.leaveRoom();
+
+    navigate("/lobby");
   }
 
   if (!room) {
     return (
       <>
-        <Navbar username={username} />
+        <Navbar username={username} onLogout={() => actions.leaveRoom()} />
         <Loading text={isConnectionDown ? "Can't reach the server, retrying..." : `Joining room ${roomCode}...`} />
       </>
     );
-  }
-
-  function handleLeave() {
-    actions.leaveRoom();
-    navigate("/lobby");
   }
 
   async function handleCopyRoomCode() {
@@ -56,7 +56,7 @@ export default function RoomPage() {
 
   return (
     <>
-      <Navbar username={username} />
+      <Navbar username={username} onLogout={() => actions.leaveRoom()} />
       <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pb-3">
         {isConnectionDown && (
           <p className="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-2 text-center font-bold text-slate-300">
@@ -100,3 +100,6 @@ export default function RoomPage() {
     </>
   );
 }
+
+
+

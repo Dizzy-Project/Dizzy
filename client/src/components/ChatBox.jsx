@@ -73,3 +73,4 @@ export default function ChatBox({ messages, username, roomCode, onSend, onCopyRo
     </section>
   );
 }
+
