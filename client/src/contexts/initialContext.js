@@ -1,10 +1,15 @@
 import { createContext } from "react";
 
+// initial skeleton, used for destructuring
 export const themeContext = createContext({
-  currentTheme: "dark",
+  currentTheme: "",
   setCurrentTheme: () => {},
   theme: {
-    light: { bgColor: "bg-slate-100" },
-    dark: { bgColor: "bg-slate-950" },
+    light: {
+      bgColor: "",
+    },
+    dark: {
+      bgColor: "",
+    },
   },
 });

@@ -2,12 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import Navbar from "../components/Navbar";
 import UsernameForm from "../components/UsernameForm";
-import { getUsername, setUsername } from "../helpers/player";
 import { showError } from "../helpers/toast";
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [name, setName] = useState(getUsername());
+  const [name, setName] = useState(localStorage.getItem("username") || "");
 
   function handleEnter(event) {
     event.preventDefault();
@@ -17,7 +16,7 @@ export default function HomePage() {
       return;
     }
 
-    setUsername(username);
+    localStorage.setItem("username", username);
     navigate("/lobby");
   }
 

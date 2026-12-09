@@ -10,7 +10,12 @@ function App() {
   const { currentTheme, theme } = useContext(themeContext);
 
   return (
-    <div className={`min-h-screen ${theme[currentTheme].bgColor} transition-colors duration-200`}>
+    // data-theme lets index.css switch the colors of everything inside for light mode
+    <div
+      data-theme={currentTheme}
+      style={{ colorScheme: currentTheme }}
+      className={`min-h-screen ${theme[currentTheme].bgColor} transition-colors duration-200`}
+    >
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />

@@ -3,11 +3,10 @@ import { Navigate, useNavigate } from "react-router";
 import Navbar from "../components/Navbar";
 import Loading from "../components/Loading";
 import { socket, connectSocket } from "../socket/socket";
-import { getUsername } from "../helpers/player";
 import { showError } from "../helpers/toast";
 
 export default function LobbyPage() {
-  const username = getUsername();
+  const username = localStorage.getItem("username") || "";
   if (!username) return <Navigate to="/" replace />;
   return <RoomLobby username={username} />;
 }

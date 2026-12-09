@@ -7,7 +7,6 @@ import Loading from "../components/Loading";
 import ChatBox from "../components/ChatBox";
 import { socket, connectSocket } from "../socket/socket";
 import { useRoomStore } from "../stores/useRoomStore";
-import { getUsername } from "../helpers/player";
 import { showError, showSuccess } from "../helpers/toast";
 
 // Builds the prompt card data from a public room (null when there is no prompt yet)
@@ -24,7 +23,7 @@ export default function RoomPage() {
   const { code } = useParams();
   const roomCode = code.toUpperCase();
   const navigate = useNavigate();
-  const username = getUsername();
+  const username = localStorage.getItem("username") || "";
   const myId = socket.id;
 
   // Read the room state from the Zustand store

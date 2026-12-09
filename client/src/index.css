@@ -1,13 +1,10 @@
-:root[data-theme="light"] body {
-  background-color: #f8fafc;
-}
-
-:root[data-theme="light"] .bg-slate-950 { background-color: #f1f5f9; }
-:root[data-theme="light"] .bg-slate-900 { background-color: #ffffff; }
-:root[data-theme="light"] .bg-slate-800 { background-color: #f1f5f9; }
-:root[data-theme="light"] .border-slate-800 { border-color: #e2e8f0; }
-:root[data-theme="light"] .border-slate-700 { border-color: #cbd5e1; }
-:root[data-theme="light"] .text-slate-50 { color: #0f172a; }
-:root[data-theme="light"] .text-slate-300 { color: #334155; }
-:root[data-theme="light"] .text-slate-400 { color: #475569; }
-:root[data-theme="light"] .text-slate-500 { color: #64748b; }
+/* Light theme: App.jsx sets data-theme="light" on its wrapper div */
+[data-theme="light"] .bg-slate-950 { background-color: #f1f5f9; }
+[data-theme="light"] .bg-slate-900 { background-color: #ffffff; }
+[data-theme="light"] .bg-slate-800 { background-color: #f1f5f9; }
+[data-theme="light"] .border-slate-800 { border-color: #e2e8f0; }
+[data-theme="light"] .border-slate-700 { border-color: #cbd5e1; }
+[data-theme="light"] .text-slate-50 { color: #0f172a; }
+[data-theme="light"] .text-slate-300 { color: #334155; }
+[data-theme="light"] .text-slate-400 { color: #475569; }
+[data-theme="light"] .text-slate-500 { color: #64748b; }
