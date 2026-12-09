@@ -18,10 +18,11 @@ export default function TurnPanel({ room, myId, prompt, onChoose, onSubmitAnswer
   }
 
   return (
-    <section className="flex h-[clamp(30rem,calc(100dvh_-_7rem),40rem)] w-full flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 p-3 text-center shadow-xl shadow-black/30">
+    // Body of the GameBox (the box, title and style picker live in GameBox)
+    <div className="flex w-full flex-col items-center justify-center">
       {room.status === "choosing" && isSelectedPlayer ? (
         <>
-          <h2 className="text-xl font-black text-slate-50">You were picked!</h2>
+          <h3 className="text-xl font-black text-slate-50">You were picked!</h3>
           <p className="mt-1 text-sm font-semibold text-slate-300">Choose Truth or Dare to continue.</p>
           <div className="mt-4 grid w-full max-w-lg gap-3 sm:grid-cols-2">
             <button
@@ -42,7 +43,7 @@ export default function TurnPanel({ room, myId, prompt, onChoose, onSubmitAnswer
         </>
       ) : room.status === "choosing" ? (
         <>
-          <h2 className="text-xl font-black text-slate-50">{selectedPlayer?.username || "The selected player"} was picked!</h2>
+          <h3 className="text-xl font-black text-slate-50">{selectedPlayer?.username || "The selected player"} was picked!</h3>
           <p className="mt-1 text-sm font-semibold text-slate-300">Waiting for them to choose Truth or Dare...</p>
         </>
       ) : (
@@ -54,9 +55,9 @@ export default function TurnPanel({ room, myId, prompt, onChoose, onSubmitAnswer
           }`}>
             {choiceLabel}
           </span>
-          <h2 className="mt-3 text-xl font-black text-slate-50">
+          <h3 className="mt-3 text-xl font-black text-slate-50">
             {isSelectedPlayer ? "Your turn" : `${selectedPlayer?.username || "The selected player"}'s turn`}
-          </h2>
+          </h3>
 
           {prompt?.prompt ? (
             <>
@@ -115,6 +116,6 @@ export default function TurnPanel({ room, myId, prompt, onChoose, onSubmitAnswer
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }
