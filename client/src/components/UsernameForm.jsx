@@ -1,4 +1,4 @@
-import { MAX_USERNAME_LENGTH } from "../helpers/player";
+const MAX_USERNAME_LENGTH = 20;
 
 export default function UsernameForm({ username, onChange }) {
   return (

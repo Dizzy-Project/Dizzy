@@ -1,17 +1,71 @@
-import { Navigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router";
 import Navbar from "../components/Navbar";
 import Loading from "../components/Loading";
-import useLobbySocket from "../hooks/useLobbySocket";
-import { getUsername } from "../helpers/player";
+import { socket, connectSocket } from "../socket/socket";
+import { showError } from "../helpers/toast";
 
 export default function LobbyPage() {
-  const username = getUsername();
+  const username = localStorage.getItem("username") || "";
   if (!username) return <Navigate to="/" replace />;
   return <RoomLobby username={username} />;
 }
 
 function RoomLobby({ username }) {
-  const { rooms, isLoading, actions } = useLobbySocket(username);
+  const navigate = useNavigate();
+  const [rooms, setRooms] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    function requestRooms() {
+      socket.emit("room:list");
+    }
+
+    function onRoomsUpdate(roomList) {
+      setRooms(roomList);
+      setIsLoading(false);
+    }
+
+    function onRoomJoined(room) {
+      navigate(`/room/${room.code}`);
+    }
+
+    function onError({ message }) {
+      setIsLoading(false);
+      showError(message);
+    }
+
+    function onConnectError() {
+      setIsLoading(false);
+      showError("Can't reach the Dizzy server.");
+    }
+
+    socket.on("connect", requestRooms);
+    socket.on("room:list:update", onRoomsUpdate);
+    socket.on("room:joined", onRoomJoined);
+    socket.on("error:message", onError);
+    socket.on("connect_error", onConnectError);
+
+    connectSocket(username);
+    if (socket.connected) requestRooms();
+
+    // clean up so listeners don't pile up when switching pages
+    return () => {
+      socket.off("connect", requestRooms);
+      socket.off("room:list:update", onRoomsUpdate);
+      socket.off("room:joined", onRoomJoined);
+      socket.off("error:message", onError);
+      socket.off("connect_error", onConnectError);
+    };
+  }, [navigate, username]);
+
+  function createRoom() {
+    socket.emit("room:create");
+  }
+
+  function joinRoom(code) {
+    socket.emit("room:join", { code });
+  }
 
   return (
     <>
@@ -27,7 +81,7 @@ function RoomLobby({ username }) {
             <h2 className="text-xl font-black text-slate-50">Available rooms</h2>
             <button
               type="button"
-              onClick={actions.createRoom}
+              onClick={createRoom}
               className="rounded-2xl bg-violet-600 px-5 py-3 font-black text-white shadow-lg shadow-violet-600/30 transition hover:bg-violet-500 active:scale-[0.98]"
             >
               Create room
@@ -46,7 +100,7 @@ function RoomLobby({ username }) {
                 <li key={room.code}>
                   <button
                     type="button"
-                    onClick={() => actions.joinRoom(room.code)}
+                    onClick={() => joinRoom(room.code)}
                     className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-800 px-4 py-4 text-left transition hover:border-violet-500 hover:bg-slate-800"
                   >
                     <span>
