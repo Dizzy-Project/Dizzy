@@ -1,14 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function TurnPanel({ room, myId, prompt, onChoose, onSubmitAnswer, onNextTurn }) {
   const [answer, setAnswer] = useState("");
   const selectedPlayer = room.players.find((player) => player.id === room.currentPlayerId);
   const isSelectedPlayer = room.currentPlayerId === myId;
   const choiceLabel = room.currentChoice === "truth" ? "Truth" : "Dare";
-
-  useEffect(() => {
-    setAnswer("");
-  }, [prompt?.prompt]);
 
   if (room.status !== "choosing" && room.status !== "prompting" && room.status !== "answered") return null;
 

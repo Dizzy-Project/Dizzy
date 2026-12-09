@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { wheelStyleContext } from "./initialContext";
 
-// Each style is a label for the dropdown + the react-custom-roulette props it uses.
+// Each style defines the colors and layout used by a player's wheel.
 // Defined outside the component so the arrays keep the same reference between renders.
 const wheelStyles = {
   dark: {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import Navbar from "../components/Navbar";
-import Loading from "../components/Loading";
 import { socket, connectSocket } from "../socket/socket";
 import { showError } from "../helpers/toast";
 

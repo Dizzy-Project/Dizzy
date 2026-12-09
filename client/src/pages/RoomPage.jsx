@@ -210,6 +210,7 @@ export default function RoomPage() {
           >
             {isTurnStage ? (
               <TurnPanel
+                key={`${room.code}-${room.currentPlayerId}-${room.currentChoice}-${prompt?.prompt || ""}`}
                 room={room}
                 myId={myId}
                 prompt={prompt}
