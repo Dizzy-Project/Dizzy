@@ -53,7 +53,7 @@ export default function SpinWheel({
 }) {
   const [mustSpin, setMustSpin] = useState(false);
   // Each player picks their own wheel look (React Context); the result still comes from the server
-  const { currentWheelStyle, setCurrentWheelStyle, wheelStyles } = useContext(wheelStyleContext);
+  const { currentWheelStyle, wheelStyles } = useContext(wheelStyleContext);
   const isHost = room.hostId === myId;
   const isWaiting = room.status === "waiting";
   const dataPlayers = wheelPlayers.length ? wheelPlayers : room.players;
@@ -78,31 +78,10 @@ export default function SpinWheel({
   const selectedPlayer = room.players.find((player) => player.id === room.currentPlayerId);
 
   return (
-    <section className="flex h-[clamp(30rem,calc(100dvh_-_7rem),40rem)] flex-col items-center justify-center gap-3 rounded-3xl border border-slate-800 bg-slate-900 p-3 text-center shadow-xl shadow-black/30">
+    // Body of the GameBox (the box, title and style picker live in GameBox)
+    <div className="flex w-full flex-col items-center gap-3">
       <div className="w-full">
-        {/* 3 columns: empty | title (centered) | style picker (top right) */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-          <span aria-hidden="true" />
-          <h2 className="text-xl font-black text-slate-50">The wheel</h2>
-          <label className="flex items-center gap-1.5 justify-self-end text-xs font-bold text-slate-400">
-            <span className="sr-only sm:not-sr-only">Style</span>
-            <select
-              id="wheel-style"
-              value={currentWheelStyle}
-              onChange={(event) => setCurrentWheelStyle(event.target.value)}
-              disabled={room.status === "spinning"}
-              title={room.status === "spinning" ? "Wait for the spin to finish" : "Choose how your wheel looks"}
-              className="max-w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-50 outline-none transition focus:border-violet-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {Object.entries(wheelStyles).map(([key, style]) => (
-                <option key={key} value={key}>
-                  {style.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <p className="mt-1 min-h-6 text-sm font-semibold text-slate-400" aria-live="polite">
+        <p className="min-h-6 text-sm font-semibold text-slate-400" aria-live="polite">
           {room.status === "spinning" && "Good luck!"}
           {room.status === "choosing" && selectedPlayer && `${selectedPlayer.username} was picked!`}
           {isWaiting && isHost && room.players.length < 2 && "Invite at least one more player to spin."}
@@ -140,6 +119,6 @@ export default function SpinWheel({
           {room.status === "spinning" ? "Spinning..." : "Spin the wheel"}
         </button>
       )}
-    </section>
+    </div>
   );
 }

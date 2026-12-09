@@ -3,7 +3,7 @@ import ChatMessage from "./ChatMessage";
 
 const MAX_MESSAGE_LENGTH = 200;
 
-export default function ChatBox({ messages, username, roomCode, onSend, onCopyRoomCode, onLeave }) {
+export default function ChatBox({ messages, username, roomCode, onSend, onLeave }) {
   const [text, setText] = useState("");
   const listRef = useRef(null);
 
@@ -24,14 +24,12 @@ export default function ChatBox({ messages, username, roomCode, onSend, onCopyRo
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-black text-slate-50">Chat</h2>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onCopyRoomCode}
-            title="Copy room code"
-            className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-black tracking-widest text-slate-50 transition hover:border-violet-500 active:scale-95"
+          <span
+            title="Room code"
+            className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-black tracking-widest text-slate-50"
           >
             {roomCode}
-          </button>
+          </span>
           <button
             type="button"
             onClick={onLeave}

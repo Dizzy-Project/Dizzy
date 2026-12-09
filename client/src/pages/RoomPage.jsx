@@ -5,9 +5,10 @@ import SpinWheel from "../components/SpinWheel";
 import TurnPanel from "../components/TurnPanel";
 import Loading from "../components/Loading";
 import ChatBox from "../components/ChatBox";
+import GameBox from "../components/GameBox";
 import { socket, connectSocket } from "../socket/socket";
 import { useRoomStore } from "../stores/useRoomStore";
-import { showError, showSuccess } from "../helpers/toast";
+import { showError } from "../helpers/toast";
 
 // Builds the prompt card data from a public room (null when there is no prompt yet)
 function getPromptFromRoom(room) {
@@ -164,8 +165,14 @@ export default function RoomPage() {
     socket.emit("turn:answer", { code: roomCode, answer });
   }, [roomCode]);
 
-  if (!username || joinError) {
-    return <Navigate to="/" replace />;
+  // No name yet: go home to type one, then come straight back to this room
+  if (!username) {
+    return <Navigate to={`/?room=${roomCode}`} replace />;
+  }
+
+  // Join failed: name taken -> home to pick another name; room gone -> lobby
+  if (joinError) {
+    return <Navigate to={joinError.includes("already taken") ? `/?room=${roomCode}` : "/lobby"} replace />;
   }
 
   function handleLeave() {
@@ -183,14 +190,8 @@ export default function RoomPage() {
     );
   }
 
-  async function handleCopyRoomCode() {
-    try {
-      await navigator.clipboard.writeText(room.code);
-      showSuccess("Room code copied!");
-    } catch {
-      showError("Couldn't copy the room code");
-    }
-  }
+  // After the wheel stops, the box shows the turn (Truth/Dare, prompt, answer)
+  const isTurnStage = room.status === "choosing" || room.status === "prompting" || room.status === "answered";
 
   return (
     <>
@@ -203,8 +204,11 @@ export default function RoomPage() {
         )}
 
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            {room.status === "choosing" || room.status === "prompting" || room.status === "answered" ? (
+          <GameBox
+            title={isTurnStage ? "Truth or Dare" : "The wheel"}
+            isSpinning={room.status === "spinning"}
+          >
+            {isTurnStage ? (
               <TurnPanel
                 room={room}
                 myId={myId}
@@ -223,14 +227,13 @@ export default function RoomPage() {
                 onSpinStopped={wheelStopped}
               />
             )}
-          </div>
+          </GameBox>
 
           <ChatBox
             messages={messages}
             username={username}
             roomCode={room.code}
             onSend={sendMessage}
-            onCopyRoomCode={handleCopyRoomCode}
             onLeave={handleLeave}
           />
         </div>
