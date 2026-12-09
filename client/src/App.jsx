@@ -1,12 +1,16 @@
+import { useContext } from "react";
 import { BrowserRouter, Routes, Route } from "react-router";
+import { themeContext } from "./contexts/initialContext";
 import HomePage from "./pages/HomePage";
 import LobbyPage from "./pages/LobbyPage";
 import RoomPage from "./pages/RoomPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
+  const { currentTheme, theme } = useContext(themeContext);
+
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className={`min-h-screen ${theme[currentTheme].bgColor} transition-colors duration-200`}>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
