@@ -13,3 +13,10 @@ export const themeContext = createContext({
     },
   },
 });
+
+// initial skeleton for the wheel style picker
+export const wheelStyleContext = createContext({
+  currentWheelStyle: "",
+  setCurrentWheelStyle: () => {},
+  wheelStyles: {},
+});

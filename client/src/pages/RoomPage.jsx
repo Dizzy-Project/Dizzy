@@ -82,7 +82,10 @@ export default function RoomPage() {
       store.setRoom(updatedRoom);
       if (updatedRoom.status !== "spinning") store.setWheelPlayers(updatedRoom.players || []);
       store.setPrompt(getPromptFromRoom(updatedRoom));
-      if (updatedRoom.status === "waiting") store.setWheelResult(null);
+      // Clear the old result between spins. Otherwise SpinWheel re-mounts with the
+      // previous turn's result and starts spinning to the wrong player before the
+      // new "wheel:result" arrives (the wheel only reads prizeNumber when it starts).
+      if (updatedRoom.status !== "spinning") store.setWheelResult(null);
     }
 
     function onWheelResult(result) {
