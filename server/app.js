@@ -11,18 +11,23 @@ const registerSocketHandlers = require("./sockets");
 const PORT = process.env.PORT || 3000;
 
 // CLIENT_URL can be a comma-separated list, e.g. "http://localhost:5173,https://dizzy.vercel.app"
-const allowedOrigins = [
-  ...new Set([
+const allowedOrigins = new Set([
     "http://localhost:5173",
     ...(process.env.CLIENT_URL || "")
       .split(",")
       .map((url) => url.trim())
       .filter(Boolean),
-  ]),
-];
+]);
+
+function allowClientOrigin(origin, callback) {
+  const isLocalViteOrigin = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || "");
+  callback(null, !origin || allowedOrigins.has(origin) || isLocalViteOrigin);
+}
+
+const corsOptions = { origin: allowClientOrigin };
 
 const app = express();
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors(corsOptions));
 
 app.get("/", (req, res) => {
   res.json({ message: "Dizzy server is running" });
@@ -31,7 +36,7 @@ app.get("/", (req, res) => {
 const server = createServer(app);
 
 const io = new Server(server, {
-  cors: { origin: allowedOrigins },
+  cors: corsOptions,
 });
 
 registerSocketHandlers(io);
