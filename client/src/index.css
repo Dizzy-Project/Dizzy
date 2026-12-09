@@ -8,10 +8,3 @@
 [data-theme="light"] .text-slate-300 { color: #334155; }
 [data-theme="light"] .text-slate-400 { color: #475569; }
 [data-theme="light"] .text-slate-500 { color: #64748b; }
-
-/* Wheel: slower, longer creep in the last ~2 seconds of the spin.
-   Only the final "stop" phase easing is changed (the 3rd value), so the total spin time
-   and the library's stop timer stay the same. The first two values are the library's own. */
-.dizzy-wheel .started-spinning {
-  animation-timing-function: cubic-bezier(0.71, 0, 0.96, 0.9), linear, cubic-bezier(0.25, 0.75, 0.2, 1) !important;
-}

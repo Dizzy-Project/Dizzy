@@ -1,119 +1,187 @@
-import { memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Wheel } from "react-custom-roulette";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { wheelStyleContext } from "../contexts/initialContext";
 
-const StableWheel = memo(Wheel);
+const VIEW_SIZE = 400;
+const CENTER = VIEW_SIZE / 2;
+const RADIUS = 184;
+const SPIN_DURATION = 5600;
+const SPIN_TURNS = 5;
+const EMPTY_PLAYERS = Object.freeze([]);
 
-// The library draws names on a 900x900 canvas (radius ~440px) at fontSize * 2 px.
-// Each name gets its own font size: as big as the style allows, smaller only if it wouldn't fit.
-const CANVAS_RADIUS = 440;
-const MIN_FONT_SIZE = 10;
-let measureContext = null;
-
-// Real width of a name in canvas pixels, measured the same way the library draws it
-function measureName(name, fontWeight, fontSize) {
-  if (!measureContext) measureContext = document.createElement("canvas").getContext("2d");
-  measureContext.font = `${fontWeight} ${fontSize * 2}px Arial`;
-  return measureContext.measureText(name).width;
+function normalizeDegrees(degrees) {
+  return ((degrees % 360) + 360) % 360;
 }
 
-// Returns the text and font size to draw a name with, so it stays inside its slice
-function fitName(styleProps, name, sliceCount) {
-  const textCenter = (styleProps.textDistance / 100) * CANVAS_RADIUS;
-  let available;
-  if (styleProps.perpendicularText) {
-    // text runs across the slice: limited by the slice width at the text's distance
-    available = ((2 * Math.PI * textCenter) / sliceCount) * 0.85;
-  } else {
-    // text runs from the center outwards: limited by the space to the rim / the inner hole
-    const toRim = CANVAS_RADIUS - textCenter - styleProps.outerBorderWidth * 2;
-    const toHole = textCenter - (styleProps.innerRadius / 100) * CANVAS_RADIUS - styleProps.innerBorderWidth * 2;
-    available = 2 * Math.min(toRim, toHole) * 0.95;
-  }
-  const width = measureName(name, styleProps.fontWeight, styleProps.fontSize);
-  const fitting = Math.floor((styleProps.fontSize * available) / Math.max(width, 1));
-  if (fitting >= MIN_FONT_SIZE) {
-    return { text: name, fontSize: Math.min(styleProps.fontSize, fitting) };
-  }
-  // Too long even at the smallest size: cut it short with "…" (the full name still shows in "X was picked!")
-  let text = name;
-  while (text.length > 1 && measureName(`${text}…`, styleProps.fontWeight, MIN_FONT_SIZE) > available) {
-    text = text.slice(0, -1);
-  }
-  return { text: `${text}…`, fontSize: MIN_FONT_SIZE };
+function pointOnCircle(angle, radius) {
+  const radians = (angle * Math.PI) / 180;
+  return {
+    x: CENTER + radius * Math.cos(radians),
+    y: CENTER + radius * Math.sin(radians),
+  };
 }
 
-export default function SpinWheel({
-  room,
-  myId,
-  wheelResult,
-  wheelPlayers,
-  onSpin,
-  onSpinStopped,
-}) {
-  const [mustSpin, setMustSpin] = useState(false);
-  // Each player picks their own wheel look (React Context); the result still comes from the server
+function segmentPath(index, count) {
+  const step = 360 / count;
+  const start = pointOnCircle(-90 + index * step, RADIUS);
+  const end = pointOnCircle(-90 + (index + 1) * step, RADIUS);
+
+  return `M ${CENTER} ${CENTER} L ${start.x} ${start.y} A ${RADIUS} ${RADIUS} 0 ${step > 180 ? 1 : 0} 1 ${end.x} ${end.y} Z`;
+}
+
+export default function SpinWheel({ room, myId, wheelResult, wheelPlayers, onSpin, onSpinStopped }) {
   const { currentWheelStyle, wheelStyles } = useContext(wheelStyleContext);
+  const style = wheelStyles?.[currentWheelStyle] ?? wheelStyles.dark;
+  const styleProps = style.props;
+  const roomPlayers = Array.isArray(room.players) ? room.players : EMPTY_PLAYERS;
+  const players = Array.isArray(wheelPlayers) && wheelPlayers.length ? wheelPlayers : roomPlayers;
+  const labels = useMemo(
+    () => players.length ? players.map((player) => player.username || "Player") : ["Waiting for players"],
+    [players],
+  );
+  const sliceAngle = 360 / labels.length;
   const isHost = room.hostId === myId;
   const isWaiting = room.status === "waiting";
-  const dataPlayers = wheelPlayers.length ? wheelPlayers : room.players;
-  const styleProps = wheelStyles[currentWheelStyle].props;
-  const data = useMemo(() => {
-    const names = dataPlayers.length ? dataPlayers.map((player) => player.username) : ["Waiting for players"];
-    return names.map((name) => {
-      const { text, fontSize } = fitName(styleProps, name, names.length);
-      return { option: text, style: { fontSize } };
-    });
-  }, [dataPlayers, styleProps]);
+  const rotationRef = useRef(0);
+  const [rotation, setRotation] = useState(0);
+
+  const segments = useMemo(() => labels.map((label, index) => {
+    const midpoint = -90 + (index + 0.5) * sliceAngle;
+    const position = pointOnCircle(midpoint, styleProps.textDistance / 100 * RADIUS);
+    let textRotation = midpoint + 90;
+    if (normalizeDegrees(textRotation) > 90 && normalizeDegrees(textRotation) < 270) {
+      textRotation += 180;
+    }
+    const fontSize = Math.max(9, Math.min(17, (styleProps.fontSize || 26) * 0.62));
+    const maxTextWidth = Math.max(30, (2 * Math.PI * styleProps.textDistance / 100 * RADIUS / labels.length) * 0.76);
+    const textLength = label.length * fontSize * 0.58 > maxTextWidth ? maxTextWidth : undefined;
+
+    return {
+      label,
+      index,
+      midpoint,
+      position,
+      textRotation,
+      fontSize,
+      textLength,
+      color: styleProps.backgroundColors[index % styleProps.backgroundColors.length],
+      textColor: styleProps.textColors[index % styleProps.textColors.length],
+    };
+  }), [labels, sliceAngle, styleProps]);
 
   useEffect(() => {
-    if (wheelResult) setMustSpin(true);
-  }, [wheelResult]);
+    if (!wheelResult || !segments.length) return undefined;
 
-  const handleSpinStopped = useCallback(() => {
-    setMustSpin(false);
-    if (isHost) onSpinStopped(room.code);
-  }, [isHost, onSpinStopped, room.code]);
+    const selectedIndex = Math.max(0, Math.min(segments.length - 1, Number.isInteger(wheelResult.prizeIndex) ? wheelResult.prizeIndex : 0));
+    const targetOrientation = normalizeDegrees(360 - (selectedIndex + 0.5) * sliceAngle);
+    const currentOrientation = normalizeDegrees(rotationRef.current);
+    const extraRotation = normalizeDegrees(targetOrientation - currentOrientation);
+    const nextRotation = rotationRef.current + SPIN_TURNS * 360 + extraRotation;
+    rotationRef.current = nextRotation;
 
-  const selectedPlayer = room.players.find((player) => player.id === room.currentPlayerId);
+    const frame = window.requestAnimationFrame(() => setRotation(nextRotation));
+    const timer = window.setTimeout(() => {
+      if (isHost) onSpinStopped(room.code);
+    }, SPIN_DURATION + 120);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [isHost, onSpinStopped, room.code, segments.length, sliceAngle, wheelResult]);
+
+  const handleSpin = useCallback(() => onSpin(room.code), [onSpin, room.code]);
+  const selectedPlayer = players.find((player) => player.id === room.currentPlayerId);
+  const innerRadius = Math.max(0, (styleProps.innerRadius / 100) * RADIUS);
+  const borderWidth = Math.max(1, (styleProps.outerBorderWidth || 6) * VIEW_SIZE / 900);
 
   return (
-    // Body of the GameBox (the box, title and style picker live in GameBox)
     <div className="flex w-full flex-col items-center gap-3">
-      <div className="w-full">
-        <p className="min-h-6 text-sm font-semibold text-slate-400" aria-live="polite">
-          {room.status === "spinning" && "Good luck!"}
-          {room.status === "choosing" && selectedPlayer && `${selectedPlayer.username} was picked!`}
-          {isWaiting && isHost && room.players.length < 2 && "Invite at least one more player to spin."}
-          {isWaiting && !isHost && `Waiting for ${room.players.find((player) => player.id === room.hostId)?.username || "the host"} to spin.`}
-        </p>
-      </div>
+      <p className="min-h-6 w-full text-center text-sm font-semibold text-slate-400" aria-live="polite">
+        {room.status === "spinning" && "Good luck!"}
+        {room.status === "choosing" && selectedPlayer && `${selectedPlayer.username} was picked!`}
+        {isWaiting && isHost && players.length < 2 && "Invite at least one more player to spin."}
+        {isWaiting && !isHost && `Waiting for ${players.find((player) => player.id === room.hostId)?.username || "the host"} to spin.`}
+      </p>
 
-      <div className="relative flex h-[min(80vw,20rem)] w-full justify-center overflow-hidden">
-        <div className="dizzy-wheel absolute left-1/2 top-1/2 origin-center -translate-x-1/2 -translate-y-1/2 scale-[0.8] sm:scale-[0.72]">
-          <StableWheel
-            // New key = brand-new wheel canvas when the style changes. The library only clears
-            // part of its canvas before redrawing, so old slices showed through Neon ring's hole.
-            key={currentWheelStyle}
-            mustStartSpinning={mustSpin}
-            prizeNumber={wheelResult?.prizeIndex ?? 0}
-            data={data}
-            onStopSpinning={handleSpinStopped}
-            // colors, borders and text layout of the chosen style
-            {...styleProps}
-            fontFamily="Arial"
-            // multiplier on the library's ~11.35s spin: 0.5 ≈ 5.7s (lower = faster)
-            spinDuration={0.5}
-            disableInitialAnimation
+      <div className="relative flex h-[min(80vw,20rem)] w-full items-center justify-center overflow-hidden">
+        <div className="relative h-full aspect-square max-w-full">
+          <div
+            className="absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2 border-x-[11px] border-t-[24px] border-x-transparent border-t-rose-500 drop-shadow-md"
+            aria-hidden="true"
           />
+          <svg
+            viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+            className="h-full w-full overflow-visible"
+            role="img"
+            aria-label={`Spin wheel with ${players.length} ${players.length === 1 ? "player" : "players"}`}
+          >
+            <g
+              style={{
+                transform: `rotate(${rotation}deg)`,
+                transformBox: "view-box",
+                transformOrigin: "center",
+              }}
+              className="transition-transform duration-[5600ms] [transition-timing-function:cubic-bezier(0.15,0.85,0.25,1)]"
+            >
+              {segments.length === 1 ? (
+                <circle cx={CENTER} cy={CENTER} r={RADIUS} fill={segments[0].color} />
+              ) : (
+                segments.map((segment) => (
+                  <path
+                    key={segment.index}
+                    d={segmentPath(segment.index, segments.length)}
+                    fill={segment.color}
+                    stroke={styleProps.radiusLineColor}
+                    strokeWidth={Math.max(1, (styleProps.radiusLineWidth || 2) * VIEW_SIZE / 900)}
+                  />
+                ))
+              )}
+
+              {segments.map((segment) => (
+                <text
+                  key={`label-${segment.index}`}
+                  x={segment.position.x}
+                  y={segment.position.y}
+                  fill={segment.textColor}
+                  fontFamily="Arial, sans-serif"
+                  fontSize={segment.fontSize}
+                  fontWeight={styleProps.fontWeight || 700}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${segment.textRotation} ${segment.position.x} ${segment.position.y})`}
+                  textLength={segment.textLength}
+                  lengthAdjust="spacingAndGlyphs"
+                >
+                  {segment.label}
+                </text>
+              ))}
+
+              <circle
+                cx={CENTER}
+                cy={CENTER}
+                r={Math.max(8, innerRadius)}
+                fill={styleProps.innerBorderColor}
+                stroke={styleProps.innerBorderColor}
+                strokeWidth={Math.max(1, (styleProps.innerBorderWidth || 2) * VIEW_SIZE / 900)}
+              />
+              <circle
+                cx={CENTER}
+                cy={CENTER}
+                r={RADIUS}
+                fill="none"
+                stroke={styleProps.outerBorderColor}
+                strokeWidth={borderWidth}
+              />
+            </g>
+          </svg>
         </div>
       </div>
 
       {isHost && (
         <button
           type="button"
-          onClick={() => onSpin(room.code)}
-          disabled={room.players.length < 2 || !isWaiting}
+          onClick={handleSpin}
+          disabled={players.length < 2 || !isWaiting}
           className="rounded-2xl bg-violet-600 px-8 py-3 text-lg font-black text-white shadow-lg shadow-violet-600/30 transition hover:bg-violet-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-violet-600"
         >
           {room.status === "spinning" ? "Spinning..." : "Spin the wheel"}
